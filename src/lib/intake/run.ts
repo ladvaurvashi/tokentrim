@@ -26,6 +26,8 @@ export interface IntakeDeps {
   /** Upper bound on one call's cost, reserved before the call. */
   worstCaseUsd: number;
   costOf: (usage: LlmUsage) => number;
+  /** Server-side log for failed calls. Never receives the user's text or keys. */
+  logError?: (event: string, detail: Record<string, unknown>) => void;
 }
 
 /**
@@ -52,7 +54,14 @@ export async function runIntake(description: string, deps: IntakeDeps): Promise<
     if (!validation.ok) return failure(validation.reason);
     return { ok: true, lines: validation.lines, warnings: validation.warnings };
   } catch (error) {
-    return failure(error instanceof LlmTimeoutError ? "timeout" : "llm_error");
+    const timeout = error instanceof LlmTimeoutError;
+    deps.logError?.("intake_llm_failed", {
+      reason: timeout ? "timeout" : "llm_error",
+      name: error instanceof Error ? error.name : typeof error,
+      status: (error as { status?: unknown })?.status,
+      message: error instanceof Error ? error.message.slice(0, 300) : undefined,
+    });
+    return failure(timeout ? "timeout" : "llm_error");
   } finally {
     await deps.spendCap.settle(reservation.reservedMicros, actualUsd);
   }

@@ -62,7 +62,11 @@ export async function POST(request: Request) {
     spendCap,
     worstCaseUsd: llm ? intakeWorstCaseUsd(modelId) : 0,
     costOf: (usage) => intakeCost(modelId, usage),
+    logError: (event, detail) => console.error(JSON.stringify({ event, model: modelId, ...detail })),
   });
+  if (!result.ok && (result.reason === "invalid_output" || result.reason === "no_workload")) {
+    console.warn(JSON.stringify({ event: "intake_rejected", model: modelId, reason: result.reason }));
+  }
 
   return json(result, result.ok ? 200 : (STATUS[result.reason] ?? 500));
 }
