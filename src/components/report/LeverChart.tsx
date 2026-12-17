@@ -89,8 +89,8 @@ export function LeverChart({ report }: { report: Report }) {
                 <span className="relative block h-5">
                   {width > 0.05 ? (
                     <span
-                      className={`absolute top-0 h-5 rounded-[4px] ${row.kind === "total" ? "bg-slate-400" : "bg-emerald-600"}`}
-                      style={{ left: `${left}%`, width: `max(${width}%, 3px)` }}
+                      className={`animate-grow-x absolute top-0 h-5 rounded-[4px] ${row.kind === "total" ? "bg-slate-400" : "bg-emerald-600"}`}
+                      style={{ left: `${left}%`, width: `max(${width}%, 3px)`, animationDelay: `${i * 90}ms` }}
                     />
                   ) : (
                     <span className="absolute inset-y-0 left-0 flex items-center text-xs text-slate-500">

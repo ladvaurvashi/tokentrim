@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { METERLINE_DISCOUNT } from "@/lib/engine/assumptions";
 import type { Report } from "@/lib/engine/report";
 import { usd } from "@/lib/format";
+import { AnimatedNumber } from "./AnimatedNumber";
 import { LeverChart } from "./LeverChart";
 import { LineBreakdown } from "./LineBreakdown";
 
@@ -17,24 +18,24 @@ function Headline({ report }: { report: Report }) {
   const ink = muted ? "text-slate-900" : "text-emerald-900";
   return (
     <dl className="grid gap-3 sm:grid-cols-3">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="animate-rise rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <dt className="text-sm text-slate-600">Spend today</dt>
         <dd className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">
-          {usd(report.currentMonthly)}
+          <AnimatedNumber value={report.currentMonthly} format={usd} />
           <span className="text-sm font-normal text-slate-500">/mo</span>
         </dd>
       </div>
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="animate-rise rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <dt className="text-sm text-slate-600">After optimising</dt>
         <dd className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">
-          {usd(report.optimisedMonthly)}
+          <AnimatedNumber value={report.optimisedMonthly} format={usd} />
           <span className="text-sm font-normal text-slate-500">/mo</span>
         </dd>
       </div>
-      <div className={`rounded-2xl border p-5 shadow-sm ${tile}`}>
+      <div className={`animate-rise rounded-2xl border p-5 shadow-sm ${tile}`}>
         <dt className={`text-sm ${ink}`}>You could save</dt>
         <dd className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${ink}`}>
-          {usd(report.annualSavings)}
+          <AnimatedNumber value={report.annualSavings} format={usd} />
           <span className="text-sm font-normal">/yr</span>
         </dd>
         <dd className={`mt-1 text-sm ${ink}`}>
@@ -100,7 +101,7 @@ function Verdict({ report }: { report: Report }) {
   );
 }
 
-export function Results({ report }: { report: Report }) {
+export function Results({ report, stale = false }: { report: Report; stale?: boolean }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Move focus to the results so keyboard and screen-reader users land on them.
@@ -118,14 +119,22 @@ export function Results({ report }: { report: Report }) {
         id="results-heading"
         ref={headingRef}
         tabIndex={-1}
-        className="text-2xl font-semibold tracking-tight text-slate-900 outline-none"
+        className="text-2xl font-semibold tracking-tight text-slate-900 outline-none sm:text-3xl"
       >
         Your results
       </h2>
+      {stale && (
+        <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span aria-hidden="true">●</span>
+          You changed the workload since this was calculated. Press <strong>Calculate my savings</strong> to update.
+        </p>
+      )}
+      <div className={`space-y-6 transition-opacity duration-300 ${stale ? "opacity-50" : ""}`}>
       <Headline report={report} />
       <Verdict report={report} />
       {report.monthlySavings >= 0.005 && <LeverChart report={report} />}
       <LineBreakdown lines={report.lines} />
+      </div>
       <p className="text-xs leading-relaxed text-slate-500">
         Estimates use list prices and a 30-day month. Routing assumes a fixed share of easy requests per
         task type, and the Meterline discount is an assumed 20%. Every price and assumption is in the

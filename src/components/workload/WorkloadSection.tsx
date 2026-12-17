@@ -9,7 +9,7 @@ import { LineEditor } from "./LineEditor";
 import { useWorkloadForm } from "./workloadStore";
 
 /** A line the user hasn't touched yet can be replaced by AI-extracted lines. */
-function isPristine(line: DraftLine): boolean {
+export function isPristine(line: DraftLine): boolean {
   return line.modelId === "" && line.requestsPerMonth === null;
 }
 
@@ -41,12 +41,16 @@ export function WorkloadSection({ onCalculate }: { onCalculate: (lines: Workload
       <IntakePanel text={form.intakeText} onTextChange={setIntakeText} onExtracted={addExtracted} />
 
       <section aria-labelledby="form-heading" className="space-y-4">
-        <div>
-          <h2 id="form-heading" className="text-lg font-semibold text-slate-900">
-            Your workload
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            One line per use of an LLM. Saved in this browser as you type.
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h3 id="form-heading" className="text-lg font-semibold text-slate-900">
+              Your workload
+            </h3>
+            <p className="mt-1 text-sm text-slate-600">One line per use of an LLM.</p>
+          </div>
+          <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            Saved in this browser as you type
           </p>
         </div>
 
@@ -70,16 +74,17 @@ export function WorkloadSection({ onCalculate }: { onCalculate: (lines: Workload
             type="button"
             disabled={form.lines.length >= LIMITS.maxLines}
             onClick={() => setLines((lines) => [...lines, emptyDraft(lines.length)])}
-            className="rounded-lg border border-dashed border-slate-400 px-4 py-2 text-sm font-medium text-slate-700 hover:border-slate-600 hover:bg-white disabled:opacity-50"
+            className="rounded-lg border border-dashed border-slate-300 bg-white/50 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:border-emerald-500 hover:bg-white hover:text-emerald-800 disabled:opacity-50"
           >
             + Add another workload
           </button>
           <button
             type="button"
             onClick={calculate}
-            className="ml-auto rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+            className="group ml-auto inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.98]"
           >
             Calculate my savings
+            <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
           </button>
         </div>
         <p aria-live="polite" className="text-sm text-rose-700">

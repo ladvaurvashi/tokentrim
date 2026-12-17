@@ -23,8 +23,9 @@ const QUALITY: { value: QualityRequirement; label: string }[] = [
 ];
 
 const inputClass =
-  "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm " +
-  "placeholder:text-slate-400 aria-[invalid=true]:border-rose-500";
+  "mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm transition " +
+  "placeholder:text-slate-400 hover:border-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 " +
+  "aria-[invalid=true]:border-rose-500";
 
 interface Props {
   line: DraftLine;
@@ -95,7 +96,7 @@ export function LineEditor({ line, index, errors = {}, canRemove, onChange, onRe
     errors[key as keyof LineErrors] ? `${fid(key)}-error` : hint ? `${fid(key)}-hint` : undefined;
 
   return (
-    <fieldset className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <fieldset className="animate-rise rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow focus-within:border-slate-300 focus-within:shadow-md sm:p-6">
       <legend className="sr-only">Workload line {index + 1}</legend>
       <div className="flex items-start gap-3">
         <div className="flex-1">
