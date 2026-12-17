@@ -104,6 +104,18 @@ describe("LLM output validation", () => {
     expect(result.lines[0].provenance.cachedPrefixShare).toBe("inferred");
   });
 
+  it("drops an invented line with neither a model nor a volume", () => {
+    // Observed on gemini-3.5-flash-lite with prompt v1 for "What is the weather in Mumbai today?"
+    const invented = {
+      lines: [{ ...goodOutput().lines[1], label: "Weather check", modelId: s(null), requestsPerMonth: s(null) }],
+      unsupported: [],
+    };
+    expect(validateIntakeOutput(invented)).toMatchObject({ ok: false, reason: "no_workload" });
+    // A line with a volume but no model is still a real workload: keep it.
+    const noModel = goodOutput();
+    expect(validateIntakeOutput(noModel)).toMatchObject({ ok: true });
+  });
+
   it("reports no workload when the description had none", () => {
     expect(validateIntakeOutput({ lines: [], unsupported: [] })).toMatchObject({
       ok: false,
@@ -179,7 +191,7 @@ describe("intake fallback", () => {
 
 describe("intake provider config", () => {
   it("defaults to Gemini's free tier and stays off without a key", () => {
-    expect(readIntakeConfig({})).toEqual({ provider: "gemini", modelId: "gemini-3.8-flash", apiKey: null });
+    expect(readIntakeConfig({})).toEqual({ provider: "gemini", modelId: "gemini-3.5-flash-lite", apiKey: null });
     expect(readIntakeConfig({ GEMINI_API_KEY: "k" }).apiKey).toBe("k");
     // A Claude key alone doesn't turn on the Gemini intake.
     expect(readIntakeConfig({ ANTHROPIC_API_KEY: "k" }).apiKey).toBeNull();
