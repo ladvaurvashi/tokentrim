@@ -75,7 +75,13 @@ export function validateIntakeOutput(raw: unknown): IntakeValidation {
       detail: `${first?.path.join(".") || "output"}: ${first?.message ?? "invalid"}`,
     };
   }
-  const { lines: rawLines, unsupported } = parsed.data;
+  const { unsupported } = parsed.data;
+  // A line with neither a model nor a volume has nothing to calculate from. Models
+  // sometimes invent one for off-topic text (see PROMPTS.md), so drop it in code
+  // rather than trusting the prompt alone.
+  const rawLines = parsed.data.lines.filter(
+    (l) => l.modelId.value !== null || l.requestsPerMonth.value !== null,
+  );
   if (rawLines.length === 0) {
     return { ok: false, reason: "no_workload", detail: "No workload found in the description" };
   }
