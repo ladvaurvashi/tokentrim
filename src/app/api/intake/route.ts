@@ -1,12 +1,8 @@
 import { z } from "zod";
 import { INTAKE_LIMITS, SpendCap, dailyCapUsd, rateLimit } from "@/lib/guard/limits";
 import { MemoryCounterStore } from "@/lib/guard/store";
-import {
-  DEFAULT_INTAKE_MODEL,
-  createAnthropicIntake,
-  intakeCost,
-  intakeWorstCaseUsd,
-} from "@/lib/intake/anthropic";
+import { intakeCost, intakeWorstCaseUsd } from "@/lib/intake/cost";
+import { createIntakeLlm, readIntakeConfig } from "@/lib/intake/provider";
 import { runIntake } from "@/lib/intake/run";
 import { failure, type IntakeResponse } from "@/lib/intake/types";
 
@@ -15,10 +11,9 @@ import { failure, type IntakeResponse } from "@/lib/intake/types";
 const store = new MemoryCounterStore();
 const spendCap = new SpendCap(store, dailyCapUsd(process.env.LLM_DAILY_BUDGET_USD));
 
-const modelId = process.env.INTAKE_MODEL ?? DEFAULT_INTAKE_MODEL;
-const apiKey = process.env.ANTHROPIC_API_KEY;
-const enabled = process.env.INTAKE_ENABLED !== "false" && !!apiKey;
-const llm = enabled ? createAnthropicIntake(apiKey as string, modelId) : null;
+const config = readIntakeConfig(process.env);
+const { modelId } = config;
+const llm = createIntakeLlm(config);
 
 const BodySchema = z.object({ description: z.string() });
 

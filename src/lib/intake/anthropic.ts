@@ -1,55 +1,17 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { findModel } from "@/lib/domain/catalog";
-import { INTAKE_LIMITS } from "@/lib/guard/limits";
+import { INTAKE_MAX_OUTPUT_TOKENS, INTAKE_TIMEOUT_MS } from "./cost";
 import { buildUserMessage, INTAKE_SYSTEM_PROMPT } from "./prompt";
 import { LlmTimeoutError, type IntakeLlm, type LlmUsage } from "./run";
 import { IntakeOutputSchema } from "./schema";
 
 /**
- * Server-only adapter that calls Claude for the intake. Imported only by the
- * API route, so the API key never reaches the browser bundle.
+ * Optional server-only adapter that runs the intake on Claude (paid API).
+ * Selected with INTAKE_PROVIDER=anthropic. The default is Gemini's free tier.
  */
-
-export const DEFAULT_INTAKE_MODEL = "claude-opus-5-5";
-/** Covers adaptive thinking at low effort plus the JSON for up to 10 lines. */
-export const INTAKE_MAX_OUTPUT_TOKENS = 4_000;
-export const INTAKE_TIMEOUT_MS = 20_000;
-
-function pricing(modelId: string) {
-  const model = findModel(modelId);
-  if (!model || model.provider !== "anthropic") {
-    throw new Error(`INTAKE_MODEL must be an Anthropic model from the catalog, got "${modelId}"`);
-  }
-  return model.pricing;
-}
-
-/** USD cost of one call, from the API's reported usage and our cited prices. */
-export function intakeCost(modelId: string, usage: LlmUsage): number {
-  const p = pricing(modelId);
-  return (
-    (usage.inputTokens * p.inputPerM +
-      usage.cacheWriteTokens * (p.cacheWritePerM ?? p.inputPerM) +
-      usage.cacheReadTokens * (p.cacheReadPerM ?? p.inputPerM) +
-      usage.outputTokens * p.outputPerM) /
-    1_000_000
-  );
-}
-
-/**
- * Worst-case cost of one call: every input token billed at the cache-write rate
- * (the dearest input rate) and the full output budget used. Characters are an
- * upper bound on tokens, so this can only overestimate.
- */
-export function intakeWorstCaseUsd(modelId: string): number {
-  const p = pricing(modelId);
-  const maxInputTokens = INTAKE_SYSTEM_PROMPT.length + INTAKE_LIMITS.maxChars + 200;
-  const inputRate = Math.max(p.inputPerM, p.cacheWritePerM ?? 0);
-  return (maxInputTokens * inputRate + INTAKE_MAX_OUTPUT_TOKENS * p.outputPerM) / 1_000_000;
-}
+export const DEFAULT_ANTHROPIC_MODEL = "claude-haiku-5-5";
 
 export function createAnthropicIntake(apiKey: string, modelId: string): IntakeLlm {
-  pricing(modelId); // fail fast on a bad INTAKE_MODEL
   const client = new Anthropic({ apiKey, timeout: INTAKE_TIMEOUT_MS, maxRetries: 1 });
 
   return async (description) => {

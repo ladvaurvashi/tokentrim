@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { SpendCap } from "@/lib/guard/limits";
 import { MemoryCounterStore } from "@/lib/guard/store";
-import { intakeCost, intakeWorstCaseUsd } from "./anthropic";
+import { intakeCost, intakeWorstCaseUsd } from "./cost";
+import { readIntakeConfig } from "./provider";
 import { INTAKE_SYSTEM_PROMPT } from "./prompt";
 import { LlmTimeoutError, runIntake, type IntakeDeps, type LlmCallResult } from "./run";
 import { validateIntakeOutput } from "./schema";
@@ -176,6 +177,29 @@ describe("intake fallback", () => {
   });
 });
 
+describe("intake provider config", () => {
+  it("defaults to Gemini's free tier and stays off without a key", () => {
+    expect(readIntakeConfig({})).toEqual({ provider: "gemini", modelId: "gemini-3.8-flash", apiKey: null });
+    expect(readIntakeConfig({ GEMINI_API_KEY: "k" }).apiKey).toBe("k");
+    // A Claude key alone doesn't turn on the Gemini intake.
+    expect(readIntakeConfig({ ANTHROPIC_API_KEY: "k" }).apiKey).toBeNull();
+  });
+
+  it("can be switched off, or switched to Claude", () => {
+    expect(readIntakeConfig({ GEMINI_API_KEY: "k", INTAKE_ENABLED: "false" }).apiKey).toBeNull();
+    expect(readIntakeConfig({ INTAKE_PROVIDER: "anthropic", ANTHROPIC_API_KEY: "k" })).toEqual({
+      provider: "anthropic",
+      modelId: "claude-haiku-5-5",
+      apiKey: "k",
+    });
+  });
+
+  it("refuses a model that doesn't belong to the chosen provider", () => {
+    expect(() => readIntakeConfig({ INTAKE_MODEL: "claude-opus-5-5" })).toThrow();
+    expect(() => readIntakeConfig({ INTAKE_PROVIDER: "openai" })).toThrow();
+  });
+});
+
 describe("spend cap", () => {
   it("settles a reservation down to the real cost", async () => {
     const store = new MemoryCounterStore();
@@ -187,6 +211,13 @@ describe("spend cap", () => {
     // ...until the first call settles at its real cost of $0.05.
     await cap.settle(r.reservedMicros, 0.05);
     expect((await cap.reserve(0.6)).ok).toBe(true);
+  });
+
+  it("bounds a Gemini call well inside the daily cap", () => {
+    // Free tier bills $0, but we count list price ($0.75 in / $3.75 out per 1M).
+    const worst = intakeWorstCaseUsd("gemini-3.8-flash");
+    expect(worst).toBeGreaterThan(0);
+    expect(worst).toBeLessThan(0.05);
   });
 
   it("prices intake calls from the catalog and bounds the worst case", () => {
