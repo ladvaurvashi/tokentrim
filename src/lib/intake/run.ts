@@ -41,7 +41,16 @@ export async function runIntake(description: string, deps: IntakeDeps): Promise<
   if (text.length > INTAKE_LIMITS.maxChars) return failure("too_long");
   if (!deps.llm) return failure("disabled");
 
-  const reservation = await deps.spendCap.reserve(deps.worstCaseUsd);
+  // Fail closed: if the budget store is unreachable, no LLM call is made.
+  let reservation: Awaited<ReturnType<SpendCap["reserve"]>>;
+  try {
+    reservation = await deps.spendCap.reserve(deps.worstCaseUsd);
+  } catch (error) {
+    deps.logError?.("spend_cap_unavailable", {
+      message: error instanceof Error ? error.message.slice(0, 300) : undefined,
+    });
+    return failure("disabled");
+  }
   if (!reservation.ok) return failure("budget_exhausted");
 
   let actualUsd = deps.worstCaseUsd; // if we can't read usage, assume the worst
@@ -63,6 +72,14 @@ export async function runIntake(description: string, deps: IntakeDeps): Promise<
     });
     return failure(timeout ? "timeout" : "llm_error");
   } finally {
-    await deps.spendCap.settle(reservation.reservedMicros, actualUsd);
+    // A failed settle must not turn the user's result into an error. The
+    // reservation then stays counted at worst case, which errs on the safe side.
+    try {
+      await deps.spendCap.settle(reservation.reservedMicros, actualUsd);
+    } catch (error) {
+      deps.logError?.("spend_cap_settle_failed", {
+        message: error instanceof Error ? error.message.slice(0, 300) : undefined,
+      });
+    }
   }
 }

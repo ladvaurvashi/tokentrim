@@ -187,6 +187,25 @@ describe("intake fallback", () => {
     await expect(runIntake("a", d)).resolves.toMatchObject({ reason: "budget_exhausted" });
     expect(llm).toHaveBeenCalledTimes(2);
   });
+
+  it("fails closed without calling the LLM when the budget store is down", async () => {
+    const llm = vi.fn(async (): Promise<LlmCallResult> => ({ kind: "ok", output: goodOutput(), usage }));
+    const down = { add: async () => Promise.reject(new Error("db down")) };
+    const d = { ...deps(llm), spendCap: new SpendCap(down, 5) };
+    await expect(runIntake("support bot", d)).resolves.toMatchObject({ ok: false, reason: "disabled" });
+    expect(llm).not.toHaveBeenCalled();
+  });
+
+  it("still returns the result if recording the real cost fails afterwards", async () => {
+    const llm = async (): Promise<LlmCallResult> => ({ kind: "ok", output: goodOutput(), usage });
+    let calls = 0;
+    // First add (the reservation) works; the second (the settle) fails.
+    const flaky = { add: async () => (++calls === 1 ? 100 : Promise.reject(new Error("db blip"))) };
+    const logError = vi.fn();
+    const d = { ...deps(llm), spendCap: new SpendCap(flaky, 5), logError };
+    await expect(runIntake("support bot", d)).resolves.toMatchObject({ ok: true });
+    expect(logError).toHaveBeenCalledWith("spend_cap_settle_failed", expect.anything());
+  });
 });
 
 describe("intake provider config", () => {
