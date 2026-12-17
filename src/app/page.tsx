@@ -1,20 +1,38 @@
 import { Calculator } from "@/components/Calculator";
-import { PRICES_CHECKED_ON } from "@/lib/domain/catalog";
+import { Hero } from "@/components/site/Hero";
+import { ClosingCta, Coverage, Faq, HowItWorks, Levers, SiteFooter } from "@/components/site/Sections";
+import { SiteHeader } from "@/components/site/SiteHeader";
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
-      <header className="mb-10 max-w-2xl">
-        <p className="font-mono text-sm font-semibold text-emerald-700">TokenTrim</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
-          Find out what your LLM bill should be.
-        </h1>
-        <p className="mt-4 text-base text-slate-600 sm:text-lg">
-          Describe your workload and see which cheaper models, caching, batch and routing would
-          cut your bill. No sign-up. Prices from official pages, checked {PRICES_CHECKED_ON}.
-        </p>
-      </header>
-      <Calculator />
-    </main>
+    <>
+      <SiteHeader />
+      <main className="flex-1">
+        <Hero />
+        <section id="calculator" aria-labelledby="calculator-heading" className="bg-slate-50 py-20 sm:py-24">
+          <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="text-sm font-semibold text-emerald-700">Savings calculator</p>
+              <h2 id="calculator-heading" className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+                See your numbers.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-slate-600">
+                Start with a sentence or go straight to the form. Nothing leaves your browser until you
+                ask the AI for help.
+              </p>
+            </div>
+            <div className="mt-10">
+              <Calculator />
+            </div>
+          </div>
+        </section>
+        <HowItWorks />
+        <Levers />
+        <Coverage />
+        <Faq />
+        <ClosingCta />
+      </main>
+      <SiteFooter />
+    </>
   );
 }
