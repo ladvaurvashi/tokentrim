@@ -1,0 +1,4 @@
+# Store text files with LF in the repo and check them out as LF on every OS.
+* text=auto eol=lf
+*.png binary
+*.ico binary
