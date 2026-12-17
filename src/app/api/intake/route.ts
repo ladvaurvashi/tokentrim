@@ -1,14 +1,15 @@
 import { z } from "zod";
 import { INTAKE_LIMITS, SpendCap, dailyCapUsd, rateLimit } from "@/lib/guard/limits";
-import { MemoryCounterStore } from "@/lib/guard/store";
+import { getCounterStore } from "@/lib/guard/sharedStore";
 import { intakeCost, intakeWorstCaseUsd } from "@/lib/intake/cost";
 import { createIntakeLlm, readIntakeConfig } from "@/lib/intake/provider";
 import { runIntake } from "@/lib/intake/run";
 import { failure, type IntakeResponse } from "@/lib/intake/types";
+import { clientIp } from "@/lib/site";
 
-// TODO(day 4): swap MemoryCounterStore for the shared Postgres store so limits
-// hold across serverless instances. See ARCHITECTURE.md.
-const store = new MemoryCounterStore();
+// Shared Postgres counters when Supabase is configured, so the rate limits and
+// the $5/day cap hold across every serverless instance.
+const store = getCounterStore();
 const spendCap = new SpendCap(store, dailyCapUsd(process.env.LLM_DAILY_BUDGET_USD));
 
 const config = readIntakeConfig(process.env);
@@ -16,10 +17,6 @@ const { modelId } = config;
 const llm = createIntakeLlm(config);
 
 const BodySchema = z.object({ description: z.string() });
-
-function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-}
 
 function json(body: IntakeResponse, status: number, headers?: HeadersInit) {
   return Response.json(body, { status, headers });
@@ -50,8 +47,16 @@ export async function POST(request: Request) {
   }
 
   const ip = clientIp(request);
-  const minute = await rateLimit(store, `intake:m:${ip}`, INTAKE_LIMITS.perMinute, 60);
-  const day = await rateLimit(store, `intake:d:${ip}`, INTAKE_LIMITS.perDay, 86_400);
+  let minute: Awaited<ReturnType<typeof rateLimit>>;
+  let day: Awaited<ReturnType<typeof rateLimit>>;
+  try {
+    minute = await rateLimit(store, `intake:m:${ip}`, INTAKE_LIMITS.perMinute, 60);
+    day = await rateLimit(store, `intake:d:${ip}`, INTAKE_LIMITS.perDay, 86_400);
+  } catch (error) {
+    // Fail closed: without working limits the AI intake stays off; the form still works.
+    console.error(JSON.stringify({ event: "rate_limit_unavailable", message: error instanceof Error ? error.message.slice(0, 300) : String(error) }));
+    return json(failure("disabled"), 503);
+  }
   if (!minute.allowed || !day.allowed) {
     const retry = !minute.allowed ? minute.retryAfterSeconds : day.retryAfterSeconds;
     return json(failure("rate_limited"), 429, { "Retry-After": String(retry) });
