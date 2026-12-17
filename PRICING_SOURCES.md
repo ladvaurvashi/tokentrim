@@ -48,6 +48,7 @@ Source: https://aistudio.google.com/docs/pricing (redirect target of https://ai.
 - gemini-3.5-flash-lite: input $0.30 / output $2.50 per 1M tokens; context caching $0.03; batch input $0.15 / output $1.25 / caching $0.015 — https://aistudio.google.com/docs/pricing — checked 2026-12-17
 - Caching minimum: implicit caching needs at least 4,096 input tokens on Gemini 3 and Gemini 4 models. No write fee or storage fee for implicit caching — https://aistudio.google.com/docs/caching — checked 2026-12-17. **Assumption:** cache lifetime of 5 minutes (not stated for implicit caching; conservative).
 - Not modelled: prompts over 200K tokens on Pro, explicit caching storage fees ($/1M tokens per hour), Flex and Priority tiers.
+- Free tier (used by TokenTrim's own AI intake): gemini-3.8-flash input and output are "Free of charge" on the Free Tier, and the Free Tier row "Used to improve our products" is "Yes" — https://aistudio.google.com/docs/pricing — checked 2026-12-17. "New accounts begin on the Free Tier"; the Paid Tier needs a linked billing account and a minimum $5 prepayment — https://aistudio.google.com/docs/billing — checked 2026-12-17. Free-tier rate limits for text models are not published on the docs page; they are shown per project at https://aistudio.google.com/rate-limit.
 
 ## Mistral
 
