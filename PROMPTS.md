@@ -125,3 +125,5 @@ These are rough engineering estimates, not measured data, which is exactly why e
 ## What we tried that didn't work
 
 TODO: fill in from real runs against the API. Record each input that broke a version of the prompt, what came back, and the change that fixed it. This is also RETRO question 3.
+
+AI intake is switched off right now. The form below works the same way. got this output when give prompt to the chatboat.
