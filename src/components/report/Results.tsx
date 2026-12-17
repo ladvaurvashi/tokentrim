@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { WorkloadLine } from "@/lib/domain/types";
 import { METERLINE_DISCOUNT } from "@/lib/engine/assumptions";
 import type { Report } from "@/lib/engine/report";
 import { usd } from "@/lib/format";
 import { AnimatedNumber } from "./AnimatedNumber";
+import type { LeadIntent } from "@/lib/leads/schema";
+import { LeadCapture } from "./LeadCapture";
 import { LeverChart } from "./LeverChart";
 import { LineBreakdown } from "./LineBreakdown";
 
@@ -47,7 +50,7 @@ function Headline({ report }: { report: Report }) {
 }
 
 /** The three honest states. Lead capture (Day 4) plugs into the two buttons. */
-function Verdict({ report }: { report: Report }) {
+function Verdict({ report, onCta }: { report: Report; onCta: (intent: LeadIntent) => void }) {
   if (report.verdict === "low") {
     return (
       <section aria-labelledby="verdict-heading" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -62,7 +65,7 @@ function Verdict({ report }: { report: Report }) {
         </p>
         <button
           type="button"
-          data-cta="price-drop"
+          onClick={() => onCta("price_alert")}
           className="mt-4 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
         >
           Tell me when prices drop
@@ -90,7 +93,7 @@ function Verdict({ report }: { report: Report }) {
       </p>
       <button
         type="button"
-        data-cta="meterline"
+        onClick={() => onCta("meterline_call")}
         className={`mt-4 rounded-lg px-4 py-2 text-sm font-semibold ${
           strong ? "bg-emerald-400 text-slate-950 hover:bg-emerald-300" : "bg-slate-900 text-white hover:bg-slate-800"
         }`}
@@ -101,8 +104,24 @@ function Verdict({ report }: { report: Report }) {
   );
 }
 
-export function Results({ report, stale = false }: { report: Report; stale?: boolean }) {
+interface ResultsProps {
+  report: Report;
+  /** The exact inputs this report was calculated from; saved with the lead. */
+  lines: WorkloadLine[];
+  stale?: boolean;
+}
+
+export function Results({ report, lines, stale = false }: ResultsProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const [intent, setIntent] = useState<LeadIntent>(report.verdict === "low" ? "price_alert" : "save_report");
+
+  function openLead(next: LeadIntent) {
+    setIntent(next);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("save-report")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    emailRef.current?.focus({ preventScroll: true });
+  }
 
   // Move focus to the results so keyboard and screen-reader users land on them.
   useEffect(() => {
@@ -115,14 +134,24 @@ export function Results({ report, stale = false }: { report: Report; stale?: boo
 
   return (
     <section aria-labelledby="results-heading" className="scroll-mt-6 space-y-6">
-      <h2
-        id="results-heading"
-        ref={headingRef}
-        tabIndex={-1}
-        className="text-2xl font-semibold tracking-tight text-slate-900 outline-none sm:text-3xl"
-      >
-        Your results
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2
+          id="results-heading"
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-semibold tracking-tight text-slate-900 outline-none sm:text-3xl"
+        >
+          Your results
+        </h2>
+        <button
+          type="button"
+          onClick={() => openLead("save_report")}
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 shadow-sm transition hover:border-emerald-500 hover:text-emerald-800"
+        >
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 4a2 2 0 00-2 2v.4l9 5.1 9-5.1V6a2 2 0 00-2-2H3zm16 4.7l-8.5 4.8a1 1 0 01-1 0L1 8.7V14a2 2 0 002 2h14a2 2 0 002-2V8.7z" /></svg>
+          Email me this report
+        </button>
+      </div>
       {stale && (
         <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <span aria-hidden="true">●</span>
@@ -131,10 +160,11 @@ export function Results({ report, stale = false }: { report: Report; stale?: boo
       )}
       <div className={`space-y-6 transition-opacity duration-300 ${stale ? "opacity-50" : ""}`}>
       <Headline report={report} />
-      <Verdict report={report} />
+      <Verdict report={report} onCta={openLead} />
       {report.monthlySavings >= 0.005 && <LeverChart report={report} />}
       <LineBreakdown lines={report.lines} />
       </div>
+      <LeadCapture report={report} lines={lines} intent={intent} onIntentChange={setIntent} emailRef={emailRef} />
       <p className="text-xs leading-relaxed text-slate-500">
         Estimates use list prices and a 30-day month. Routing assumes a fixed share of easy requests per
         task type, and the Meterline discount is an assumed 20%. Every price and assumption is in the

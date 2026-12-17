@@ -42,7 +42,7 @@ function Stepper({ step }: { step: 1 | 2 | 3 }) {
 
 /** Workload input, then the full results page once the user calculates. */
 export function Calculator() {
-  const [result, setResult] = useState<{ report: Report; from: string } | null>(null);
+  const [result, setResult] = useState<{ report: Report; lines: WorkloadLine[]; from: string } | null>(null);
   const { form } = useWorkloadForm();
   const snapshot = JSON.stringify(form.lines);
   const stale = result !== null && result.from !== snapshot;
@@ -52,9 +52,9 @@ export function Calculator() {
     <div className="space-y-10">
       <Stepper step={step} />
       <WorkloadSection
-        onCalculate={(lines: WorkloadLine[]) => setResult({ report: buildReport(lines), from: snapshot })}
+        onCalculate={(lines: WorkloadLine[]) => setResult({ report: buildReport(lines), lines, from: snapshot })}
       />
-      {result && <Results report={result.report} stale={stale} />}
+      {result && <Results key={result.from} report={result.report} lines={result.lines} stale={stale} />}
     </div>
   );
 }
