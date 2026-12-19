@@ -9,6 +9,7 @@ import { AnimatedNumber } from "./AnimatedNumber";
 import type { LeadIntent } from "@/lib/leads/schema";
 import { LeadCapture } from "./LeadCapture";
 import { LeverChart } from "./LeverChart";
+import { ShareBar } from "./ShareBar";
 import { LineBreakdown } from "./LineBreakdown";
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
@@ -161,6 +162,7 @@ export function Results({ report, lines, stale = false }: ResultsProps) {
       <div className={`space-y-6 transition-opacity duration-300 ${stale ? "opacity-50" : ""}`}>
       <Headline report={report} />
       <Verdict report={report} onCta={openLead} />
+      <ShareBar report={report} lines={lines} />
       {report.monthlySavings >= 0.005 && <LeverChart report={report} />}
       <LineBreakdown lines={report.lines} />
       </div>
