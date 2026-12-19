@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { MODELS, PRICES_CHECKED_ON, PROVIDERS } from "@/lib/domain/catalog";
 import { METERLINE_DISCOUNT } from "@/lib/engine/assumptions";
 import { Logo } from "./Logo";
+import Link from "next/link";
 
 const REPO = "https://github.com/ladvaurvashi/tokentrim";
 
@@ -289,8 +290,8 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Footer">
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
-            <li><a href="#how-it-works" className="hover:text-slate-900">How it works</a></li>
-            <li><a href="#faq" className="hover:text-slate-900">FAQ</a></li>
+            <li><Link href="/#how-it-works" className="hover:text-slate-900">How it works</Link></li>
+            <li><Link href="/#faq" className="hover:text-slate-900">FAQ</Link></li>
             <li><a href={`${REPO}/blob/main/PRICING_SOURCES.md`} className="hover:text-slate-900">Pricing sources</a></li>
             <li><a href={REPO} className="hover:text-slate-900">Source code</a></li>
           </ul>
