@@ -124,4 +124,5 @@ Lighthouse (mobile, production, 19 Dec 2026):
 - `src/lib/guard` — rate limits and spend cap
 - `src/lib/leads`, `src/lib/reports` — lead capture and shareable reports
 - `supabase/migrations` — database schema
-- Docs: `BUILD_LOG.md`, `PRICING_SOURCES.md`, `MODEL_TIERS.md`, `PROMPTS.md`
+- Engineering docs: [ARCHITECTURE](ARCHITECTURE.md), [TESTS](TESTS.md), [PRICING_SOURCES](PRICING_SOURCES.md), [MODEL_TIERS](MODEL_TIERS.md), [PROMPTS](PROMPTS.md), [BUILD_LOG](BUILD_LOG.md)
+- Business docs: [GTM](GTM.md), [UNIT_ECONOMICS](UNIT_ECONOMICS.md), [METRICS](METRICS.md), [LANDING_COPY](LANDING_COPY.md)

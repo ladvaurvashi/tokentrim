@@ -194,7 +194,7 @@ export function Coverage() {
 
 const FAQS: { q: string; a: ReactNode }[] = [
   {
-    q: "How accurate is the estimate?",
+    q: "How accurate is this?",
     a: "It uses official list prices and the volumes you enter, with a 30-day month. Your real bill can differ with negotiated discounts, retries or long-context surcharges. Every assumption is written down in the repository, and the report shows its working line by line.",
   },
   {
@@ -212,8 +212,8 @@ const FAQS: { q: string; a: ReactNode }[] = [
     ),
   },
   {
-    q: "What happens to what I type?",
-    a: "The form is saved only in your browser. If you use “Fill the form for me”, your description is sent to our server and to Google's Gemini API to turn it into fields. We don't store it. Google's free tier may use inputs to improve its products, so don't paste secrets, customer data or keys.",
+    q: "Is my data stored?",
+    a: "Only if you ask. The form is saved in your browser, not on our servers. If you use “Fill the form for me”, your description goes to our server and to Google's Gemini API to be turned into fields, and we don't keep it; Google's free tier may use inputs to improve its products, so don't paste secrets, customer data or keys. A share link stores the workload and its results. Emailing yourself the report also stores your email and any optional details you add, in a separate table that public report pages never read. Your IP address is only kept in short-lived rate-limit counters.",
   },
   {
     q: "Is the AI doing the cost calculation?",

@@ -125,8 +125,7 @@ export function Hero() {
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
             Describe your workload in plain English. TokenTrim prices it against {activeModels} current
-            models from {PROVIDERS.length} providers and shows which changes cut the bill (cheaper models,
-            caching, batch, routing) and exactly why.
+            models from {PROVIDERS.length} providers and shows which changes cut your bill, and why.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a
