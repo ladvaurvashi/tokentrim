@@ -2,28 +2,61 @@
 
 TokenTrim is one Next.js 16 app deployed on Vercel. The browser handles input and display. Server route handlers hold every secret and every limit. Supabase Postgres stores reports, leads and shared counters. The only LLM in the system reads text into form fields; all money is computed by plain TypeScript.
 
-## System diagram
+## Architecture diagram
 
 ```mermaid
-flowchart LR
-  U[Browser] -->|plain-English text| I[/POST /api/intake/]
-  U -->|workload lines| E[Cost engine<br/>runs in the browser]
-  E --> R[Results page]
-  R -->|workload| S[/POST /api/reports/]
-  R -->|workload + email| L[/POST /api/leads/]
+flowchart TB
+  subgraph Client["Browser"]
+    direction LR
+    F["Workload form<br/>(localStorage)"]
+    AI["Plain-English box"]
+    EN["Cost engine<br/>(pure TypeScript)"]
+    RP["Results page<br/>waterfall chart, top 3 models"]
+    F --> EN --> RP
+    AI -. fills .-> F
+  end
 
-  I -->|rate limit + spend reserve| C[(counters)]
-  I -->|JSON schema| G[Gemini API<br/>flash-lite, free tier]
-  I -->|Zod re-validation| U
+  subgraph Server["Next.js on Vercel (server only, holds all secrets)"]
+    direction LR
+    API1["POST /api/intake"]
+    API2["POST /api/reports"]
+    API3["POST /api/leads"]
+    PUB["/report/[id] page<br/>+ OG image"]
+    G1["Guards<br/>rate limits · size limits · $5/day cap"]
+    EN2["Same cost engine<br/>(recomputes, never trusts the client)"]
+    API1 --> G1
+    API2 --> G1
+    API3 --> G1
+    API2 --> EN2
+    API3 --> EN2
+  end
 
-  S -->|recompute with same engine| DB[(reports)]
-  L -->|recompute, one transaction| DB
-  L --> LD[(leads)]
-  L -->|report URL| M[Brevo email API]
+  subgraph External["External services"]
+    direction LR
+    GEM["Gemini API<br/>3.5 Flash-Lite"]
+    subgraph SB["Supabase Postgres (RLS on)"]
+      T1[("reports")]
+      T2[("leads")]
+      T3[("counters")]
+    end
+    BR["Brevo email"]
+  end
 
-  P[/report/id page + OG image/] -->|public columns only| DB
-  X[WhatsApp / LinkedIn / X crawlers] --> P
+  AI -->|text| API1
+  API1 -->|JSON schema| GEM
+  API1 -->|Zod-validated lines| F
+  RP -->|workload| API2
+  RP -->|workload + email| API3
+  G1 --> T3
+  API2 --> T1
+  API3 -->|one transaction| T1
+  API3 --> T2
+  API3 -->|report link| BR
+  PUB -->|public columns only| T1
+  SOC["WhatsApp · LinkedIn · X"] -->|link preview| PUB
 ```
+
+**How to read it:** the browser never talks to Gemini, Supabase or Brevo directly. Every call goes through a server route, which checks the limits first. Contact details live only in `leads`, and the public report page never reads that table.
 
 ```
 src/lib/domain    catalog (25 models, 6 providers), quality tiers, Zod schemas
@@ -38,6 +71,46 @@ src/app/api/*     thin route handlers that wire the above together
 The libraries take their dependencies (store, repo, mailer, LLM call) as arguments. That way the 72 unit tests run without a network, a database or a key.
 
 ## Data flow: from a sentence to a shared report
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant B as Browser
+  participant I as /api/intake
+  participant C as counters (Postgres)
+  participant G as Gemini
+  participant R as /api/reports or /api/leads
+  participant DB as reports + leads
+  participant M as Brevo
+  participant P as /report/[id]
+
+  U->>B: Describes workload in plain English
+  B->>I: POST {description}
+  I->>C: Check IP limits, reserve worst-case cost
+  alt Limit hit or budget used up
+    I-->>B: Typed reason, so the user fills the form manually
+  else Allowed
+    I->>G: Prompt + JSON schema (20s timeout)
+    G-->>I: JSON lines
+    I->>I: Zod validation, drop invented lines
+    I->>C: Settle the reservation to the real cost
+    I-->>B: Lines with stated / inferred / defaulted badges
+  end
+  U->>B: Reviews and edits the lines
+  B->>B: Cost engine runs, results page shown
+  U->>B: Clicks share, or enters email
+  B->>R: POST workload (+ email)
+  R->>R: Recompute the report on the server
+  R->>DB: Save report (and lead, in one transaction)
+  opt Lead
+    R->>M: Send email with the report link
+  end
+  R-->>B: Public link SITE_URL/report/id
+  U->>P: Opens or shares the link
+  P->>DB: Read public columns only
+  P-->>U: Report page + Open Graph image
+```
 
 1. **Input.** The user types a description, or fills the form directly. Form state is kept in `localStorage` (versioned and validated when read back), so nothing reaches the server yet.
 2. **Intake** (`POST /api/intake`). The route checks, in order:

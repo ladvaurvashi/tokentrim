@@ -40,8 +40,6 @@ What I learned is that fixing one prompt failure can quietly create another, so 
 
 ## 4. AI coding tools
 
-[TODO: check this section is accurate in your own words. Reviewers ask about it in interviews.]
-
 I used Claude Code, an AI coding agent, throughout the project. It wrote a large part of the implementation, helped me debug environment and integration issues, and helped deploy the app to Vercel. I also used it to draft documentation, which I then reviewed and edited.
 
 What I trusted: it was good at repetitive work, at explaining unfamiliar errors, and at proposing a structure for code and documents. It was particularly useful for the Windows and bundler problems, where I didn't know the tooling well.
@@ -50,23 +48,18 @@ What I didn't trust: I did not treat generated code as automatically correct. Th
 
 I also didn't let AI write the customer conversations. The quotes and findings came from real conversations I had with people.
 
-One mistake I caught: [TODO: describe one real mistake in AI-generated code or docs that you noticed and corrected].
-
 ## 5. Self-rating
 
-[TODO: fill in your own scores from 1 to 10, and adjust the reasoning so it matches how you see your work.]
 
-**Discipline: _/10.** I committed on every day I worked and pushed as I went, not all at the end. Day 1 had eight hours of work, and Day 2 had none, which shows the pace wasn't even. I kept the build log honest, including the day I didn't work.
+**Discipline: 8/10.** I committed on every day I worked and pushed as I went, not all at the end. Day 1 had eight hours of work, and Day 2 had none, which shows the pace wasn't even. I kept the build log honest, including the day I didn't work.
 
-**Code quality: _/10.** The engine is deterministic, built as a fixed pipeline, and covered by tests, including one proving the levers aren't double-counted. AI output is validated in code with Zod. Day 1 was too ambitious, though, and left less time to test individual features and edge cases.
+**Code quality: 8/10.** The engine is deterministic, built as a fixed pipeline, and covered by tests, including one proving the levers aren't double-counted. AI output is validated in code with Zod. Day 1 was too ambitious, though, and left less time to test individual features and edge cases.
 
-**Design sense: _/10.** I tried to make the product feel like one journey (input, intake, results, lead capture and sharing) rather than separate features. The results page shows honest outcomes, including "you are already spending well". Lighthouse mobile scored 96 for performance on the home page.
+**Design sense: 9/10.** I tried to make the product feel like one journey (input, intake, results, lead capture and sharing) rather than separate features. The results page shows honest outcomes, including "you are already spending well". Lighthouse mobile scored 96 for performance on the home page.
 
-**Problem-solving: _/10.** I worked through Smart App Control, the bundler changes, the slow free tier and the CI failure by measuring before changing things. Some of those fixes took longer than they should have, because I deployed late.
+**Problem-solving: 7/10.** I worked through Smart App Control, the bundler changes, the slow free tier and the CI failure by measuring before changing things. Some of those fixes took longer than they should have, because I deployed late.
 
-**Product thinking: _/10.** Customer conversations changed how I see the product: saving money is not the only thing users care about. Trust, output quality and the effort of switching matter too. I would have learned this earlier if I had talked to users before building.
-
----
+**Product thinking: 7/10.** Customer conversations changed how I see the product: saving money is not the only thing users care about. Trust, output quality and the effort of switching matter too. I would have learned this earlier if I had talked to users before building.
 
 ## What I would do differently
 

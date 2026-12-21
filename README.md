@@ -6,7 +6,7 @@
 
 TokenTrim tells a team what its LLM bill *should* be. You describe your workloads in plain English, or fill in a short form. TokenTrim prices them against 25 current models from 6 providers and shows which changes cut the bill and why: a cheaper model that still meets your quality bar, routing, prompt caching and batch pricing. It is built for engineering leads and founders at startups that spend from a few hundred to a few tens of thousands of dollars a month on OpenAI, Anthropic or Gemini APIs. These teams know the bill is too high but don't have time to benchmark every model.
 
-**Demo video:** _TODO: add link_
+**Demo video:** [Watch the walkthrough on Loom](https://www.loom.com/share/6287cfc4c56d40f7a3848f27d9e749b6)
 
 ## Screenshots
 
