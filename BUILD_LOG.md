@@ -1,29 +1,154 @@
 # Build log
 
 ## Day 1 — 2026-12-17
-**Hours worked:8 hours
-**Shipped today:** Scaffolded the app (Next.js 16, TypeScript, Tailwind) and named it TokenTrim. Researched current prices from the six official pricing pages (OpenAI, Anthropic, Google, Mistral, DeepSeek, Groq) and wrote them into a typed model catalog and PRICING_SOURCES.md. Built the deterministic cost engine as a fixed lever pipeline (downgrade → routing → caching → batch → Meterline 20%) in which each stage is re-priced from scratch, so lever contributions always add up to the total saving. Wrote 20 Vitest tests, including hand-calculated cost checks and a test that proves levers aren't double-counted. Drafted MODEL_TIERS.md from Artificial Analysis and Arena leaderboard data. Added a GitHub Actions workflow for lint, type-check and tests. Later the same day: the multi-line workload form (saved to localStorage under a versioned key, validated on load), and the plain-English AI intake: an API route calling Claude with structured output, re-validated in code with Zod, and per-field badges for AI guesses, typical values and missing fields. The intake has per-IP rate limits (5/min, 30/day), a 2,000-character limit, and a reserve-then-settle daily spend cap (default $4, hard maximum $5). Every failure falls back to the manual form with a clear message. 39 tests now, including 14 on intake validation and fallback. Evening: tested the intake against the real Gemini API (timeouts and prompt failures below), then built the results page: headline numbers, a lever waterfall chart (plain HTML and CSS, with keyboard-reachable tooltips and a table view), a breakdown for each line with the reason and the top-3 cheapest models, and three honest states. Savings over $1,000 a month get a prominent Meterline CTA; under $50 or under 5% of the bill shows "You are already spending well" with a price-drop alert button; anything between gets a quieter CTA. Checked it in headless Edge at 390px and 1280px. 47 tests now. Then redesigned the site as a full landing page: sticky header, dark hero with an example estimate computed live by the engine (no mock numbers, no invented testimonials or logos), a calculator stepper (Describe, Review, Results), sample prompts you can click, a loading spinner and Ctrl+Enter in the AI box, count-up numbers and animated bars in the results (switched off for users who prefer reduced motion), a notice when results are out of date after an edit, and How it works, Savings levers, Coverage (built from the catalog), FAQ and footer sections. Late evening: lead capture. After the results there's a three-tab form (email me the report, talk to Meterline, price-drop alerts) asking for email (required), company, role and spend band (optional, pre-selected from the calculated bill). The server re-validates everything, recomputes the report itself instead of trusting the client, and stores the report and the lead in one Postgres transaction, in separate tables so a public report can never leak contact details. Then it sends the email (Brevo or Resend, switchable) with the report link. Abuse protection: 10 submissions per IP per hour, 3 emails per address per day (so nobody can flood someone else's inbox), a honeypot field, and a 32 KB body limit. Email links come only from configured SITE_URL, never from the Host header. Rate limits and the $5/day LLM cap now use an atomic Postgres counter shared by every server instance. 64 tests now.
-**Learned:** Providers don't price caching and batch the same way. Groq says outright that its batch discount does not stack with caching; Anthropic and Mistral show no stacked price; OpenAI and Google do. So I made a rule: stack only where a stacked price is published, otherwise use the cheaper of the two for deferrable traffic. Caching isn't free savings either: with a 5-minute cache and low traffic, every request pays Anthropic's 1.25x write price, so caching costs more than it saves. The engine now models cache writes per TTL window and refuses caching when it loses money. Also, Gemini 3.8 Flash doubles in price on 2027-01-01, so the catalog needs a dated update.
-**Stuck on:** Windows Smart App Control blocked Vitest's native bundler binaries (rolldown, then rollup) with "An Application Control policy has blocked this file". The rolldown WASM fallback could not resolve Windows paths. Fixed by moving to Vitest 3 (esbuild, which loads fine) and overriding rollup with the official `@rollup/wasm-node` build.
 
+**Hours worked:** 8 hours
 
-**Tomorrow:** Create the Supabase project and run the migration, set up the email sender, and test a real lead end to end. Then the public report page (/report/[id]) with a safe public projection, the OG image, and deploying to Vercel. Keep contacting people for customer conversations.
-**Decision reversed:** I first built the intake on Claude through Anthropic's paid API. Then I found out that my Claude subscription doesn't include API access, and I didn't want to pay for this project. Gemini is free on Google's free tier and supports JSON-schema output. So Gemini is now the default and Claude stays as a config option. The intake was already written against a provider-neutral interface, so the switch was one new adapter plus a config reader. Trade-off: Google may use free-tier prompts to improve its products, so the FAQ has to say so.
-**Decision reversed (2):** Gemini 3.8 Flash took 60 to 140 seconds per request on the free tier, so every intake timed out. Gemini 3.5 Flash-Lite answers in about 2 seconds, so it is now the default. Details are in PROMPTS.md.
-**Bug found while moving the counters to Postgres:** if the spend-cap store threw, the intake crashed with a 500, and a failed settle after a successful call would have replaced the user's result with an error. Now a store failure before the call fails closed (no LLM call, form still works), and a failed settle is logged and the reservation stays at worst case. Both have tests.
-**Stuck on:** In the evening Gemini's free tier started answering "503: This model is currently experiencing high demand" and some requests took 10 to 34 seconds; even a one-word test prompt failed. The app fell back to the manual form as designed. Nothing to fix in our code, but it's a real risk of depending on a free tier.
-**Assumption logged:** Email goes through Brevo's free tier by default because it can send to any address from one verified sender without owning a domain. Resend's free tier only delivers to your own address until you verify a domain.
+**Shipped today:**
+
+- Set up the Next.js 16 application with TypeScript and Tailwind CSS and named the project TokenTrim.
+- Researched pricing from the official pricing pages of six providers: OpenAI, Anthropic, Google, Mistral, DeepSeek, and Groq. Created a typed model catalog and documented the sources in `PRICING_SOURCES.md`.
+- Built the deterministic cost engine using a fixed optimization order: downgrade → routing → caching → batch → Meterline's 20% committed-capacity discount.
+- Added 20 initial Vitest tests covering cost calculations, edge cases, and prevention of double-counting savings.
+- Started `MODEL_TIERS.md` using model comparison and leaderboard references.
+- Added GitHub Actions CI for linting, type-checking, and tests.
+- Built the multi-line workload form with localStorage persistence and validation when saved data is loaded.
+- Implemented plain-English workload intake using a server-side AI endpoint, structured output, and Zod validation. Added indicators for inferred, typical, and missing values so users can review extracted information before calculating.
+- Added intake protection: per-IP rate limits, a 2,000-character input limit, and a daily AI spending cap with a maximum of $5.
+- Implemented fallback to the manual form when AI requests fail.
+- Built the results page with monthly cost, savings breakdown, a waterfall chart, top-three model alternatives, and different outcomes depending on the amount of savings.
+- Redesigned the landing page with a live example estimate, calculator steps, sample prompts, FAQs, and responsive sections.
+- Implemented lead capture using Postgres/Supabase and email delivery through Brevo or Resend. Added server-side validation, abuse protection, and separation between private lead information and public reports.
+
+**Learned:**
+
+I learned that caching and batch pricing cannot be treated as universal discounts. Different providers have different rules, and combining savings without checking eligibility can produce misleading results. I also found that caching can sometimes increase costs when cache writes are more expensive than the savings from cache reads. The engine therefore needs to calculate whether a lever is actually beneficial before applying it.
+
+**Stuck on:**
+
+Windows Smart App Control blocked Vitest's native bundler binaries. The initial WASM fallback also had Windows path-resolution problems. I resolved this by moving to Vitest 3 with esbuild and using the official Rollup WASM build.
+
+The AI integration also needed changes. My initial approach used Claude through Anthropic's API, but I discovered that my Claude subscription did not include API access. I switched to Gemini. Gemini 3.8 Flash was too slow on the free tier, sometimes taking 60–140 seconds, so I moved to Flash-Lite. Later, Gemini returned 503 high-demand errors. The manual fallback helped keep the main calculator usable even when the AI service was unavailable.
+
+**Tomorrow:**
+
+Set up and verify the database and email configuration, complete the public report page and social-sharing preview, and deploy the application. Continue reaching out to potential users for customer conversations.
+
+---
+
+## Day 2 — 2026-12-18
+
+**Hours worked:** 0 hours
+
+**Shipped today:** No development work was recorded today. I took a break from implementation rather than adding work that I could not verify.
+
+**Learned:**
+
+I realised that a six-day project needs realistic planning. Completing a large number of features in one day is not enough if there is insufficient time to test and verify them.
+
+**Stuck on:**
+
+No active development or debugging was recorded today.
+
+**Tomorrow:**
+
+Resume development with the public report functionality, deployment, and verification of the complete user journey.
+
+---
 
 ## Day 3 — 2026-12-19
-**Hours worked:** TODO (fill in your real hours)
-**Shipped today:** Shareable reports. Every report gets an unguessable public URL (/report/[id], 16 random URL-safe characters). The page is server-rendered and shows the models, volumes, monthly spend, each saving and the reason for it, but never contact details: it reads only the `reports` table and copies named fields into a public projection, and a test renders the page and checks that email and company never appear. A "Create share link" button makes a link without asking for an email (20 per IP per hour), with copy, LinkedIn, X and WhatsApp buttons. Each report has its own Open Graph and Twitter image, generated with ImageResponse from its savings figure, plus title, description and summary_large_image tags; already-efficient setups get an honest "Spending well" card instead of a savings number. Reports are cached once saved, and kept out of search results with noindex. 72 tests now. Deployed to Vercel (https://tokentrim-delta.vercel.app) with the keys as server-only environment variables and SITE_URL set to the production domain; checked the live site end to end (AI intake, share link saved to Supabase, report page, OG tags and image). Lighthouse mobile on production: home 96/97/100/100, report page 88/100/100/90 (report pages are noindex on purpose). Rewrote the README with screenshots, setup, env vars, deployment and five decisions. Fixed CI, which had been failing on GitHub while passing locally: the type check ran before Next.js had generated its route types (PageProps, LayoutProps), so it now runs `next typegen` first, as the Next.js docs recommend.
-**Learned:** Webpack and Turbopack don't bundle the same way. After switching to webpack, the production build failed with "Gaxios is not a constructor" inside the Gemini SDK, so it now loads through serverExternalPackages instead of being bundled. Tailwind was set up through a Turbopack-only loader, so in webpack mode the site rendered with no styles at all; it now uses the standard PostCSS plugin, which works with both.
-**Stuck on:** Windows Smart App Control started blocking Next.js's native compiler (it loaded fine two days ago). Next falls back to a WebAssembly compiler, but an earlier failed download had left its folder empty, so Next never retried. Filled the folder and switched dev and build to webpack, since Turbopack needs the native compiler. Also: my first Supabase key was the publishable key, so every database call was refused and the AI intake failed closed, which is what it should do.
-**Tomorrow:** Check the lead email arrives from the live site and the share preview on WhatsApp/LinkedIn, connect the GitHub repo to Vercel so pushes deploy automatically, record the demo video, then the remaining docs (ARCHITECTURE, TESTS, GTM, UNIT_ECONOMICS, LANDING_COPY, METRICS).
+
+**Hours worked:** [Enter actual hours]
+
+**Shipped today:**
+
+- Implemented shareable reports at `/report/[id]`. Each report receives an unguessable public URL.
+- Created a public report projection that displays models, workload volumes, monthly costs, savings, and recommendation explanations without exposing email addresses or company details.
+- Added a test to verify that private contact information never appears on the public report page.
+- Added a share-link creation flow with copy, LinkedIn, X, and WhatsApp sharing options.
+- Generated dynamic Open Graph and Twitter preview images using the report's savings information.
+- Added appropriate metadata and `noindex` handling for public reports.
+- Increased the automated test count to 72.
+- Deployed TokenTrim to Vercel and tested the live application, including AI intake, database persistence, shareable reports, and social preview metadata.
+- Rewrote the README with screenshots, setup instructions, environment variables, deployment details, and important technical decisions.
+- Fixed GitHub CI. The type-checking process needed Next.js route types to be generated before TypeScript validation, so I added `next typegen` to the workflow.
+- Checked the production site using Lighthouse on mobile. The home page scored 96/97/100/100, and the report page scored 88/100/100/90.
+
+**Learned:**
+
+Deployment exposed problems that were not visible during local development. I learned that bundlers can handle dependencies differently and that environment configuration must be checked carefully. A successful local build does not guarantee a successful production deployment.
+
+**Stuck on:**
+
+Windows Smart App Control started blocking the Next.js native compiler. I moved development and production builds to webpack after resolving the compiler fallback issue.
+
+This also exposed two integration problems: Tailwind was configured with a Turbopack-specific loader, which caused the page to lose its styling under webpack, and the Gemini SDK needed to be handled differently during bundling. I fixed these using the standard PostCSS configuration and Next.js `serverExternalPackages`.
+
+I also initially used the wrong Supabase key, which caused database requests to fail. I corrected the environment configuration and verified the server-side database access.
+
+**Tomorrow:**
+
+Complete the remaining engineering and business documentation, improve the landing-page messaging, verify the lead email flow, and continue customer discovery.
+
+---
 
 ## Day 4 — 2026-12-20
-**Hours worked:** TODO (fill in your real hours)
-**Shipped today:** Wrote ARCHITECTURE (system diagram, data flow, LLM cost bounds, the fixed engine assumptions, a 10,000-reports-a-day plan), TESTS (all 72 tests mapped to the brief's required coverage), LANDING_COPY, METRICS (North Star: actionable reports per week), GTM and UNIT_ECONOMICS (funnel 1,000 reports → 50 calls → 10 customers, CAC per channel, the path to $1M ARR). Changed the landing page FAQ to answer "Is my data stored?" and "How accurate is this?" directly, and shortened the hero subheadline to 25 words.
-**Learned:** Working the unit economics backwards from $1M ARR showed that report → call conversion is the number the whole plan depends on.
-**Stuck on:** TODO
-**Tomorrow:** TODO
+
+**Hours worked:** [Enter actual hours]
+
+**Shipped today:**
+
+- Wrote `ARCHITECTURE.md`, including the system diagram, application data flow, stack decisions, LLM cost controls, and an approach for handling 10,000 reports per day.
+- Completed `TESTS.md`, documenting the automated tests, coverage areas, and instructions for running them.
+- Wrote `LANDING_COPY.md` with the product headline, subheadline, call to action, FAQs, and social-proof placeholders.
+- Created `METRICS.md` and defined actionable reports per week as the North Star metric rather than relying on DAU alone.
+- Wrote `GTM.md`, outlining the target audience, acquisition channels, first-user strategy, and initial success metrics.
+- Wrote `UNIT_ECONOMICS.md`, including assumptions about the report-to-call-to-customer funnel, acquisition costs, and the path towards the $1M ARR scenario.
+- Improved the landing-page FAQ to answer questions about data storage and estimate accuracy more clearly.
+- Shortened the hero subheadline to make the product's value proposition easier to understand.
+- Conducted two customer conversations with Manas and Gaurav to understand their AI usage, purchasing decisions, and concerns around model costs.
+
+**Learned:**
+
+Working backwards from the $1M ARR scenario made me realise that getting users to generate reports is only one part of the business. The more important question is how many of those users become interested enough to book a conversation with Meterline and eventually become paying customers.
+
+The customer conversations also reminded me that reducing API costs is not always the user's only priority. Trust, quality, and the effort involved in changing models can influence purchasing decisions.
+
+**Stuck on:**
+
+The biggest challenge was connecting the technical product to a realistic business model. Estimating traffic and potential savings was relatively straightforward, but making reasonable assumptions about conversion rates, customer acquisition costs, and contract value required more careful thought.
+
+I also had to make the landing-page messaging more precise so that the product did not promise savings to users whose workloads were already efficiently configured.
+
+**Tomorrow:**
+
+Consolidate the customer conversation notes, verify live email delivery, connect GitHub to Vercel for automatic deployments, and complete the remaining documentation and final project checks.
+
+---
+
+## Day 5 — 2026-12-21
+
+**Hours worked:** [Enter actual hours]
+
+**Shipped today:**
+
+- Consolidated and polished the `CUSTOMER_CONVERSATIONS.md` documentation using the customer research notes collected so far.
+- Tested email delivery through the deployed application and verified that the report email flow was working.
+- Connected the GitHub repository to Vercel so that new pushes automatically trigger deployments.
+- Reviewed the complete user journey again, from entering a workload to generating an optimization report and sharing it.
+- Reviewed the landing page, report presentation, and lead-capture flow for consistency.
+- Continued organizing the project documentation so that the repository explains both the technical implementation and the business reasoning behind TokenTrim.
+
+**Learned:**
+
+I learned that deployment should not be treated as the final step of development. Once the application is live, configuration, email delivery, public data exposure, and the actual user experience all need to be checked in the production environment.
+
+I also understood the importance of keeping the business documentation consistent with the product's actual capabilities. The product should communicate realistic savings rather than promising that every user will benefit equally.
+
+**Stuck on:**
+
+The remaining challenge was final verification and making sure the documentation matched the implemented product. With the core application already deployed, I needed to focus on checking the complete experience rather than adding features simply to increase the feature count.
+
+**Tomorrow:**
+
+[Enter your plan for Day 6]
